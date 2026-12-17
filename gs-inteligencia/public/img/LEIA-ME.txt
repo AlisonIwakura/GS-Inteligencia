@@ -1,0 +1,4 @@
+O logo padrão já vem no projeto: assets/brand/logo-goldensat.png (extraído do modelo Word).
+Para trocar, coloque aqui logo.png (fundo transparente), logo.svg ou logo.jpg — ele passa a
+aparecer no menu lateral e (PNG/JPG) no cabeçalho do PDF. O PDF desenha o logo sobre um bloco
+preto, então logos com texto branco funcionam.

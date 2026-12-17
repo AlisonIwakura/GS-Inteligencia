@@ -1,0 +1,72 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <h1>Comandos</h1>
+    <p>Consulta única dos comandos de migração por plataforma e dos comandos operacionais por modelo. Informe o ID uma vez e copie o comando já pronto.</p>
+  </div>
+</div>
+
+<form class="card" method="get" action="/comandos" data-autosubmit>
+  <input type="hidden" name="aba" value="<%= aba %>">
+  <input type="hidden" name="f" value="<%= filtro %>">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+    <label class="field" style="flex:1 1 260px">ID do equipamento
+      <input class="mono" type="text" name="id" value="<%= deviceId %>" placeholder="Opcional — substitui o marcador ID" autocomplete="off" maxlength="30">
+    </label>
+    <label class="field" style="flex:2 1 320px">Buscar
+      <input type="search" name="q" value="<%= busca %>" placeholder="Modelo, host, porta, ação ou comando…">
+    </label>
+    <button class="btn btn-primary">Aplicar</button>
+  </div>
+  <% if (dispositivo && dispositivo.identificado) { %>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px">
+      <span style="color:var(--ok);font-weight:600;display:inline-flex;gap:6px;align-items:center"><%- h.icon('check') %>ID reconhecido: <%= dispositivo.fabricante %> <%= dispositivo.modeloRotulo %><%= dispositivo.plataforma ? ' · ' + dispositivo.plataforma : '' %></span>
+      <label style="display:inline-flex;gap:8px;align-items:center"><input type="checkbox" name="modelo" value="1" <%= somenteModelo ? 'checked' : '' %>>Mostrar só comandos deste modelo</label>
+    </div>
+  <% } else if (deviceId) { %>
+    <span class="small" style="color:var(--warn)">ID não reconhecido pelo prefixo — o ID será aplicado mesmo assim.</span>
+  <% } %>
+  <div class="card-head">
+    <%
+      const qs = (extra) => {
+        const p = new URLSearchParams({ aba, f: filtro, q: busca, id: deviceId, modelo: somenteModelo ? '1' : '', ...extra });
+        for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
+        return '/comandos?' + p.toString();
+      };
+    %>
+    <nav class="seg" aria-label="Tipo de comando">
+      <a href="<%= qs({ aba: 'migracao', f: '' }) %>" aria-current="<%= aba === 'migracao' %>">Migração</a>
+      <a href="<%= qs({ aba: 'operacional', f: '' }) %>" aria-current="<%= aba === 'operacional' %>">Operacionais</a>
+    </nav>
+    <nav class="chips" aria-label="Filtro">
+      <% filtros.forEach(([v, l]) => { %><a class="chip-btn" href="<%= qs({ f: v }) %>" aria-current="<%= filtro === v %>"><%= l %></a><% }) %>
+    </nav>
+  </div>
+</form>
+
+<div class="alert alert-warn"><%- h.icon('alert') %><span><b>Antes de enviar:</b> confirme modelo, firmware, destino e identificador. Comandos com <code>;ID;</code> recebem o ID entre os dois ponto e vírgula. GL33 2G → Sitallcom segue a ordem das etapas 1 e 2. Nenhum comando é enviado por esta tela.</span></div>
+
+<span class="small muted"><%= encontrados %> de <%= total %> comandos</span>
+<% if (!grupos.length) { %><div class="empty">Nenhum comando corresponde aos filtros.</div><% } %>
+<% grupos.forEach(g => { %>
+  <section class="stack" style="gap:12px">
+    <div class="group-head"><b><%= aba === 'migracao' ? g.nome.toUpperCase() : g.nome %></b><span class="small muted"><%= g.itens.length %> comando(s)</span></div>
+    <div class="cmd-grid">
+      <% g.itens.forEach(c => { %>
+        <article class="cmd-card">
+          <div class="cmd-meta">
+            <b><%= aba === 'migracao' ? c.modeloRotulo : c.etapa %></b>
+            <span class="tag tag-outline"><%= aba === 'migracao' ? c.plataforma : c.fabricante %></span>
+            <span class="tag tag-warn"><%= aba === 'migracao' ? c.etapa : c.modeloRotulo %></span>
+          </div>
+          <pre class="cmd" id="cmd-<%= c.id %>"><%= c.texto %></pre>
+          <div class="cmd-foot">
+            <span class="cmd-note"><%= c.observacao || (deviceId && !c.idAplicado && c.comando.includes(';ID;') ? 'ID não aplicado — comando de outro modelo.' : '') %></span>
+            <button type="button" class="btn btn-primary btn-sm copy-btn" data-copiar="#cmd-<%= c.id %>"><%- h.icon('copy') %><span>Copiar</span></button>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  </section>
+<% }) %>
+<%- include('../partials/foot') %>

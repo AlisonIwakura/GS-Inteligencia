@@ -1,0 +1,158 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <h1>Status do chip</h1>
+    <p>Validação do chip de dados direto na Eseye, sem acesso ao portal: busca por IMEI, ICCID ou ID, leitura de SIM Status, última conexão e sessão de dados, e envio de SMS só sob regras.</p>
+  </div>
+</div>
+
+<div class="alert alert-ok" role="status" style="justify-content:space-between;flex-wrap:wrap;align-items:center">
+  <span style="display:flex;gap:8px;align-items:center"><%- h.icon('check') %><span>Conectado como <b><%= sessao.usuarioPortal || '—' %></b><% if (sessao.conectadoPor) { %> · por <%= sessao.conectadoPor %><% } %><% if (sessao.conectadoEm) { %> · desde <%= h.dataHora(sessao.conectadoEm) %><% } %></span></span>
+  <form method="post" action="/chips/desconectar"><button class="btn btn-sm" type="submit"><%- h.icon('x') %>Desconectar</button></form>
+</div>
+
+<section class="card">
+  <form method="get" action="/chips" style="display:flex;flex-wrap:wrap;gap:10px">
+    <fieldset class="seg" style="border:0;margin:0">
+      <legend class="sr-only">Buscar por</legend>
+      <% ['IMEI','ICCID','ID'].forEach(t => { %>
+        <label><input type="radio" name="tipo" value="<%= t %>" <%= tipo === t ? 'checked' : '' %>><span><%= t %></span></label>
+      <% }) %>
+    </fieldset>
+    <label class="searchbox"><%- h.icon('search') %><span class="sr-only">Valor da busca</span>
+      <input name="valor" value="<%= valor %>" inputmode="numeric" required placeholder="Ex.: 865901060826115">
+    </label>
+    <button class="btn btn-primary" style="min-height:48px">Consultar na Eseye</button>
+  </form>
+  <div class="small muted" style="display:flex;flex-wrap:wrap;gap:8px 20px">
+    <span style="display:flex;gap:6px;align-items:center;color:var(--ok)"><%- h.icon('shield') %>Somente leitura — consultar não gera SMS nem custo</span>
+    <span style="display:flex;gap:6px;align-items:center;color:var(--warn)"><%- h.icon('alert') %>ST4410/ST8410: a Eseye não busca pelo ID — informe o IMEI (via SCUTI)</span>
+  </div>
+  <% if (erro) { %><div class="alert alert-danger" role="alert"><%- h.icon('alert') %><span><%= erro %></span></div><% } %>
+</section>
+
+<% if (resultado) { const d = resultado.dispositivo, chip = resultado.chip; %>
+<div class="row">
+  <section class="card grow-3">
+    <div class="card-head" style="align-items:flex-start">
+      <div class="stack">
+        <span class="small muted" style="font-weight:600;text-transform:uppercase;letter-spacing:.04em">Resultado · Eseye Infinity</span>
+        <span class="mono" style="font-size:20px"><%= resultado.valor %></span>
+        <div class="chips">
+          <% if (d && d.identificado) { %><span class="tag"><%= d.fabricante %> · <%= d.modeloRotulo %></span><% if (d.plataforma) { %><span class="tag"><%= d.plataforma %></span><% } %><% } %>
+          <span class="tag tag-outline">Busca por <%= resultado.tipo %></span>
+        </div>
+      </div>
+      <% if (chip) { %>
+        <div class="stack" style="align-items:flex-end">
+          <% if (chip.status === 'Active') { %><span class="status-pill tag-ok"><span class="dot"></span>Active · chip ativo</span>
+          <% } else if (chip.status === 'Available') { %><span class="status-pill tag-danger"><span class="dot"></span>Available · chip inativo</span>
+          <% } else { %><span class="status-pill tag-warn"><span class="dot"></span>Status desconhecido</span><% } %>
+          <% if (chip.suspenso) { %><span class="status-pill tag-danger"><span class="dot"></span>Suspenso · não recebe SMS</span><% } %>
+          <span class="small muted">Consultado em <%= h.dataHora(chip.consultadoEm) %></span>
+        </div>
+      <% } %>
+    </div>
+    <% resultado.avisos.forEach(a => { %><div class="alert alert-warn"><%- h.icon('alert') %><span><%= a %></span></div><% }) %>
+    <% if (chip) { %>
+      <div class="fields">
+        <div class="field-box"><small>ICCID</small><b class="mono"><%= chip.iccid || '—' %></b><span>Identificação do chip na Eseye.</span></div>
+        <div class="field-box"><small>Last Connected</small><b><%= h.dataHora(chip.lastConnected) %></b><span>Último registro do chip na rede.</span></div>
+        <div class="field-box"><small>Last Data Start</small><b><%= h.dataHora(chip.lastDataStart) %></b><span>Início da última sessão de dados.</span></div>
+        <div class="field-box"><small>Last Data Stop</small><b><%= h.dataHora(chip.lastDataStop) %></b><span>Fim da última sessão de dados — pode não ter chegado ao servidor.</span></div>
+      </div>
+      <div class="chips small">
+        <span class="tag tag-outline">Operadora (MCC - MNC) <b class="mono"><%= chip.mccMnc || '—' %></b></span>
+        <span class="tag tag-outline">MSISDN <b class="mono"><%= chip.msisdn || '—' %></b></span>
+        <span class="tag tag-outline">Last IMSI <b class="mono"><%= chip.imsi || '—' %></b></span>
+        <span class="tag tag-outline">Package <b class="mono"><%= chip.packageId || '—' %></b></span>
+      </div>
+    <% } %>
+
+    <div class="stack" style="gap:12px;border-top:1px solid var(--border);padding-top:16px">
+      <div class="card-head"><h2>Isca sem atualização? Próximos passos</h2>
+        <nav class="seg" aria-label="Situação">
+          <a href="/chips?tipo=<%= tipo %>&valor=<%= encodeURIComponent(valor) %>&situacao=viagem" aria-current="<%= situacao === 'viagem' %>">Em viagem</a>
+          <a href="/chips?tipo=<%= tipo %>&valor=<%= encodeURIComponent(valor) %>&situacao=bancada" aria-current="<%= situacao === 'bancada' %>">Em bancada</a>
+        </nav>
+      </div>
+      <%
+        const statusTxt = !chip ? 'Sem retorno da Eseye — verificar a linha antes dos comandos.' : chip.status === 'Active' ? 'Active — linha ok, seguir para os comandos.' : 'Chip inativo — tratar a linha antes de enviar comandos.';
+        const queclink = d && d.fabricante === 'Queclink';
+        const passos = situacao === 'bancada' ? [
+          ['Conferir a bateria pelos LEDs', 'Vermelho 0–20% · laranja 20–90% · verde 90–95% · verde fixo 95–100%.'],
+          ['Status do chip', statusTxt],
+          ['Enviar comandos, nesta ordem', 'Cancel location → limpeza de memória → solicitar posição → reiniciar o dispositivo' + (queclink ? '.' : ' (4G).')],
+          ['Reset físico (' + (queclink ? 'Queclink' : 'Suntech') + ')', queclink
+            ? 'No carregador até o LED piscar rápido, por pelo menos 2 min, em local com visada de sinal.'
+            : 'No carregador até o LED de carga acender (o ST4410 demora mais), por pelo menos 2 min, em local com visada de sinal.'],
+        ] : [
+          ['Conferir a bateria pela plataforma', 'Nível informado na última posição recebida.'],
+          ['Status do chip', statusTxt],
+          ['Enviar comandos, nesta ordem', 'Cancel location → solicitar posição.'],
+          ['Aguardar a janela de comunicação', 'Conforme o intervalo de transmissão configurado na isca.'],
+        ];
+      %>
+      <ol class="steps"><% passos.forEach(([t, s], i) => { %><li><span class="num"><%= i + 1 %></span><div><b><%= t %></b><span><%= s %></span></div></li><% }) %></ol>
+      <% if (d && d.identificado) { %><a href="/comandos?aba=operacional&id=<%= encodeURIComponent(resultado.valor) %>&modelo=1" style="font-weight:600;text-decoration:none;display:inline-flex;gap:6px;align-items:center;align-self:flex-start">Abrir comandos do <%= d.modelo %> com este ID <%- h.icon('arrow') %></a><% } %>
+    </div>
+  </section>
+
+  <section class="card grow-2" aria-labelledby="sms-titulo">
+    <div class="card-head"><h2 id="sms-titulo">Enviar comando por SMS</h2><span class="tag tag-warn"><%- h.icon('msg') %>Cobrado</span></div>
+    <% if (!smsCfg.envioHabilitado) { %><div class="alert alert-warn"><%- h.icon('alert') %><span>Envio real desligado (SMS_ENVIO_HABILITADO=false): os envios são apenas registrados como simulação.</span></div><% } %>
+
+    <% if (etapaSms === 'enviado' && enviado) { %>
+      <div class="alert alert-ok" role="status"><%- h.icon('check') %><div><b><%= enviado.simulado ? 'SMS registrado (simulação)' : 'SMS enviado' %></b><br><span class="mono small"><%= enviado.comando %></span><br><span class="small">Ref. <%= enviado.referencia %> · próximo envio para este chip em <%= smsCfg.intervaloMinimoMinutos %> min.</span></div></div>
+      <a class="btn" href="/chips?tipo=<%= tipo %>&valor=<%= encodeURIComponent(valor) %>">Novo envio</a>
+    <% } else if (!chip) { %>
+      <p class="muted" style="margin:0">Consulte um chip encontrado na Eseye para habilitar o envio.</p>
+    <% } else { %>
+      <form method="post" action="/chips/sms" class="stack" style="gap:14px">
+        <input type="hidden" name="tipo" value="<%= tipo %>"><input type="hidden" name="valor" value="<%= valor %>"><input type="hidden" name="situacao" value="<%= situacao %>">
+        <label class="field">Comando
+          <select name="comandoId" required <%= etapaSms === 'confirmar' ? 'disabled' : '' %>>
+            <option value="">Selecione…</option>
+            <% comandos.forEach(cmd => { %><option value="<%= cmd.id %>" <%= smsValores.comandoId === cmd.id ? 'selected' : '' %>><%= cmd.etapa %><%= comandos.some(o => o.modeloRotulo !== cmd.modeloRotulo) ? ' — ' + cmd.modeloRotulo : '' %></option><% }) %>
+          </select>
+        </label>
+        <% if (etapaSms === 'confirmar') { %><input type="hidden" name="comandoId" value="<%= smsValores.comandoId %>"><% } %>
+        <label class="field">Justificativa / chamado
+          <textarea name="justificativa" rows="2" maxlength="500" required <%= etapaSms === 'confirmar' ? 'readonly' : '' %> placeholder="Ex.: isca em viagem sem atualização há 6h — protocolo 2026-000264"><%= smsValores.justificativa %></textarea>
+        </label>
+        <% if (previa) { %>
+          <% if (previa.textoComando) { %><pre class="cmd"><%= previa.textoComando %></pre><% } %>
+          <% if (previa.avaliacao.violacoes.length) { %>
+            <div class="alert alert-danger" role="alert"><%- h.icon('alert') %><ul style="margin:0"><% previa.avaliacao.violacoes.forEach(v => { %><li><%= v.mensagem %></li><% }) %></ul></div>
+          <% } %>
+        <% } %>
+        <ul class="checks">
+          <li><span class="<%= chip.status === 'Active' ? 'ok' : 'no' %>"><%- h.icon(chip.status === 'Active' ? 'check' : 'x') %></span>Chip ativo na Eseye</li>
+          <li><span class="ok"><%- h.icon('clock') %></span>Até <%= smsCfg.limiteDiarioPorChip %> SMS por chip ao dia · intervalo mínimo de <%= smsCfg.intervaloMinimoMinutos %> min</li>
+          <li><span class="ok"><%- h.icon('msg') %></span>Cota do mês: <%= smsUso.enviados %> de <%= smsUso.cota %></li>
+        </ul>
+        <div style="display:flex;justify-content:space-between;font-size:13px;padding:10px 12px;border-radius:9px;background:var(--surface-2)"><span class="muted">Custo deste envio</span><b>1 SMS · <%= h.moeda(smsCfg.custoUnitario) %></b></div>
+        <% if (etapaSms === 'confirmar') { %>
+          <div class="confirm-box" role="alertdialog" aria-label="Confirmar envio">
+            <b>Confirmar 1 SMS cobrado para <span class="mono"><%= chip.iccid || chip.imei %></span>?</b>
+            <span class="small">O envio fica registrado com usuário, horário e justificativa.</span>
+            <div style="display:flex;gap:8px">
+              <button class="btn" name="acao" value="cancelar" style="flex:1" formnovalidate>Cancelar</button>
+              <button class="btn btn-primary" name="acao" value="confirmar" style="flex:1">Confirmar envio</button>
+            </div>
+          </div>
+        <% } else { %>
+          <button class="btn btn-primary" name="acao" value="revisar">Revisar envio</button>
+        <% } %>
+      </form>
+    <% } %>
+    <div class="stack" style="border-top:1px solid var(--border);padding-top:12px">
+      <b style="font-size:13px">Histórico de SMS deste chip</b>
+      <% if (historico.length) { %>
+        <% historico.forEach(l => { %><div class="small"><span class="muted"><%= h.dataHora(l.enviadoEm) %></span> · <%= l.acao %> · <%= l.usuario %><%= l.simulado ? ' · simulado' : '' %></div><% }) %>
+      <% } else { %><span class="small muted">Nenhum SMS enviado para este chip.</span><% } %>
+    </div>
+  </section>
+</div>
+<% } %>
+<%- include('../partials/foot') %>

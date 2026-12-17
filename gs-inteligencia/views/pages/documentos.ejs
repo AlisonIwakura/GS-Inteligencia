@@ -1,0 +1,62 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <h1>Documentos</h1>
+    <p>Biblioteca do departamento: manuais de treinamento, de plataforma e dos dispositivos. Alimentada aos poucos — cada documento com categoria, versão e data.</p>
+  </div>
+  <button class="btn btn-primary" type="button" data-abrir-dialog="#upload"><%- h.icon('upload') %>Enviar documento</button>
+</div>
+<% if (enviado) { %><div class="alert alert-ok" role="status"><%- h.icon('check') %><span>Documento enviado para a biblioteca.</span></div><% } %>
+<% if (erro) { %><div class="alert alert-danger" role="alert"><%- h.icon('alert') %><span><%= erro %></span></div><% } %>
+
+<div class="card-head">
+  <nav class="chips" aria-label="Categorias">
+    <a class="chip-btn" href="/documentos<%= busca ? '?q=' + encodeURIComponent(busca) : '' %>" aria-current="<%= !categoria %>">Todos</a>
+    <% categorias.forEach(cat => { %><a class="chip-btn" href="/documentos?categoria=<%= encodeURIComponent(cat) %><%= busca ? '&q=' + encodeURIComponent(busca) : '' %>" aria-current="<%= categoria === cat %>"><%= cat %></a><% }) %>
+  </nav>
+  <form method="get" action="/documentos" class="searchbox" role="search" style="flex:0 1 280px;min-height:40px">
+    <% if (categoria) { %><input type="hidden" name="categoria" value="<%= categoria %>"><% } %>
+    <%- h.icon('search') %><label class="sr-only" for="q-docs">Buscar documento</label>
+    <input id="q-docs" type="search" name="q" value="<%= busca %>" placeholder="Título ou assunto" style="font-family:var(--font);font-size:13px;min-height:38px">
+  </form>
+</div>
+
+<span class="small muted"><%= documentos.length %> documento(s)</span>
+<% if (!documentos.length) { %>
+  <div class="empty">Nenhum documento <%= categoria || busca ? 'nesta busca' : 'ainda — use “Enviar documento” ou rode npm run db:seed' %>.</div>
+<% } %>
+<div class="doc-grid">
+  <% documentos.forEach(d => { %>
+    <article class="doc">
+      <div class="doc-thumb"><span><%- h.icon('file') %><%= h.tipoArquivo(d.mimeType) %></span><span class="tag"><%= d.categoria %></span></div>
+      <div class="doc-body">
+        <b><%= d.titulo %></b>
+        <p><%= d.descricao || d.arquivoNome %></p>
+        <div class="small muted" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span><%= h.tamanho(d.tamanhoBytes) %> · v<%= d.versao %> · <%= h.dataHora(d.criadoEm) %></span></div>
+        <div class="doc-actions">
+          <a class="btn btn-sm" href="/documentos/<%= d.id %>/arquivo" target="_blank" rel="noopener"><%- h.icon('eye') %>Abrir</a>
+          <a class="btn btn-sm" href="/documentos/<%= d.id %>/arquivo?download=1"><%- h.icon('download') %>Baixar</a>
+        </div>
+      </div>
+    </article>
+  <% }) %>
+</div>
+
+<dialog id="upload" <%= abrirUpload ? 'data-abrir-ao-carregar' : '' %> aria-labelledby="upload-titulo">
+  <form method="post" action="/documentos" enctype="multipart/form-data" class="stack" style="gap:14px">
+    <h2 id="upload-titulo">Enviar documento</h2>
+    <label class="field">Título<input type="text" name="titulo" required minlength="3" maxlength="160"></label>
+    <label class="field">Categoria
+      <select name="categoria" required><% categorias.forEach(cat => { %><option <%= categoria === cat ? 'selected' : '' %>><%= cat %></option><% }) %></select>
+    </label>
+    <label class="field">Descrição <span class="hint">Opcional</span><textarea name="descricao" rows="2" maxlength="600"></textarea></label>
+    <label class="field">Arquivo <span class="hint">PDF, DOCX, XLSX ou PPTX · até 30 MB · mesmo título vira nova versão</span>
+      <input type="file" name="arquivo" required accept=".pdf,.docx,.xlsx,.pptx">
+    </label>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" type="button" data-fechar-dialog>Cancelar</button>
+      <button class="btn btn-primary" type="submit"><%- h.icon('upload') %>Enviar</button>
+    </div>
+  </form>
+</dialog>
+<%- include('../partials/foot') %>

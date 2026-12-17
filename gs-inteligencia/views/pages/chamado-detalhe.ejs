@@ -1,0 +1,44 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <a href="/chamados" class="small" style="text-decoration:none">← Chamados</a>
+    <h1 style="margin-top:6px">Chamado <span class="mono"><%= chamado.protocolo %></span></h1>
+    <p><%= chamado.empresa %> · <%= chamado.iscas.length %> isca(s) · entrada em <%= h.dataBr(chamado.dataEntrada) %></p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn" href="/chamados/<%= chamado.protocolo %>/pdf" target="_blank" rel="noopener"><%- h.icon('eye') %>Abrir PDF</a>
+    <a class="btn btn-primary" href="/chamados/<%= chamado.protocolo %>/pdf?download=1"><%- h.icon('download') %>Baixar PDF</a>
+  </div>
+</div>
+<% if (criado) { %>
+  <div class="alert alert-ok" role="status"><%- h.icon('check') %><span>PDF do protocolo <b><%= chamado.protocolo %></b> gerado — pronto para baixar ou enviar.</span></div>
+<% } %>
+<% const naoIdent = chamado.iscas.filter(i => !i.identificado).length; %>
+<% if (naoIdent) { %>
+  <div class="alert alert-warn"><%- h.icon('alert') %><span><%= naoIdent %> isca(s) com modelo não identificado pelo prefixo — confira os IDs.</span></div>
+<% } %>
+<div class="row">
+  <section class="card grow-2">
+    <h2>Resumo</h2>
+    <div class="fields">
+      <div class="field-box"><small>Protocolo</small><b class="mono"><%= chamado.protocolo %></b></div>
+      <div class="field-box"><small>Prazo para análise</small><b><%= h.dataBr(chamado.prazoAnalise) %></b><span><%= chamado.prazoDiasUteis %> dias úteis</span></div>
+    </div>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th scope="col" style="width:10%">#</th><th scope="col" style="width:46%">ID / IMEI</th><th scope="col" style="width:44%">Modelo</th></tr></thead>
+      <tbody>
+      <% chamado.iscas.forEach((i, n) => { %>
+        <tr><td><%= n + 1 %></td><td class="mono"><a href="/chips?tipo=IMEI&valor=<%= encodeURIComponent(i.id) %>"><%= i.id %></a></td>
+        <td><% if (i.identificado) { %><span class="tag tag-ok"><%= i.fabricante %> · <%= i.modelo %></span> <span class="small muted"><%= i.plataforma || '' %></span><% } else { %><span class="tag tag-danger">Não identificado</span><% } %></td></tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% if (chamado.observacoes) { %><div><b class="small muted">OBSERVAÇÕES</b><p style="margin:6px 0 0;white-space:pre-line"><%= chamado.observacoes %></p></div><% } %>
+    <span class="small muted">Criado por <%= chamado.criadoPor %> em <%= h.dataHora(chamado.criadoEm) %></span>
+  </section>
+  <section class="card grow-3" aria-label="Prévia do PDF">
+    <h2>Prévia do PDF</h2>
+    <iframe class="pdf-frame" src="/chamados/<%= chamado.protocolo %>/pdf" title="PDF do chamado <%= chamado.protocolo %>"></iframe>
+  </section>
+</div>
+<%- include('../partials/foot') %>

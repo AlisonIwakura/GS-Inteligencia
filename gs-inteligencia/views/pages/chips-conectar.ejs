@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <h1>Status do chip</h1>
+    <p>Para consultar chips e enviar SMS, conecte-se à Eseye Infinity com o seu login, senha e o código MFA do autenticador.</p>
+  </div>
+</div>
+
+<div class="row">
+  <form class="card grow-1" method="post" action="/chips/conectar" autocomplete="off" style="max-width:520px">
+    <h2>Conectar à Eseye</h2>
+    <% if (aviso) { %><div class="alert alert-warn" role="status"><%- h.icon('clock') %><span><%= aviso %></span></div><% } %>
+    <% if (erros.length) { %>
+      <div class="alert alert-danger" role="alert"><%- h.icon('alert') %><div><b>Não foi possível conectar:</b><ul><% erros.forEach(e => { %><li><%= e %></li><% }) %></ul></div></div>
+    <% } %>
+    <input type="hidden" name="voltar" value="<%= voltar %>">
+    <label class="field">Login da Eseye
+      <input type="text" name="usuario" value="<%= usuario %>" required autocomplete="username" autocapitalize="off" spellcheck="false">
+    </label>
+    <label class="field">Senha
+      <input type="password" name="senha" required autocomplete="current-password">
+    </label>
+    <label class="field">Código MFA
+      <input class="mono" type="text" name="mfa" required inputmode="numeric" pattern="\d{3}\s?\d{3}" maxlength="7" autocomplete="one-time-code" placeholder="000000" style="letter-spacing:.2em;max-width:180px">
+      <span class="hint">Código atual do app autenticador — envie logo após digitar (ele vence em ~30 s).</span>
+    </label>
+    <div><button class="btn btn-primary" type="submit"><%- h.icon('shield') %>Conectar</button></div>
+    <span class="small muted" style="display:flex;gap:6px;align-items:center"><%- h.icon('shield') %>Login, senha e código não ficam gravados na plataforma.</span>
+  </form>
+</div>
+<%- include('../partials/foot') %>

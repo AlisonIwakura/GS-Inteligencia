@@ -1,0 +1,65 @@
+<%- include('../partials/head') %>
+<section class="hero">
+  <div class="stack">
+    <span class="eyebrow">Módulo operacional · Inteligência</span>
+    <h1>Central de Inteligência</h1>
+    <p>Chamados, status de chip, comandos e documentação do departamento em um só lugar — sem abrir a Eseye nem procurar comando em planilha.</p>
+  </div>
+  <form action="/chips" method="get">
+    <fieldset class="seg" style="border:0;margin:0">
+      <legend class="sr-only">Buscar por</legend>
+      <% ['IMEI','ICCID','ID'].forEach((t, i) => { %>
+        <label><input type="radio" name="tipo" value="<%= t %>" <%= i === 0 ? 'checked' : '' %>><span><%= t %></span></label>
+      <% }) %>
+    </fieldset>
+    <label class="searchbox">
+      <%- h.icon('search') %>
+      <span class="sr-only">Valor da busca</span>
+      <input name="valor" inputmode="numeric" required placeholder="Ex.: 865901060826115">
+    </label>
+    <button class="btn btn-primary" style="min-height:48px">Consultar status <%- h.icon('arrow') %></button>
+  </form>
+  <div class="small muted" style="display:flex;gap:8px;align-items:center"><%- h.icon('shield') %>Consulta somente leitura. Nenhum SMS é enviado sem confirmação explícita.</div>
+</section>
+
+<div class="grid-auto">
+  <% const mods = [
+    ['/chamados','file','Gerar chamado (PDF)','Monte a entrada de iscas para análise em bancada e gere o PDF padrão com protocolo e prazo automáticos.','Novo chamado'],
+    ['/chips','sim','Status do chip','Busque por IMEI ou ICCID e veja SIM Status, última conexão e sessão de dados vindos da Eseye, com envio de SMS sob regras.','Consultar chip'],
+    ['/comandos','terminal','Comandos','Migração Sitallcom/Datora e comandos operacionais Suntech/Queclink, já com o ID do equipamento preenchido.','Ver comandos'],
+    ['/documentos','book','Documentos','Manuais de treinamento, de plataforma e de dispositivos numa biblioteca alimentada aos poucos.','Abrir biblioteca'],
+  ]; %>
+  <% for (const [href, ic, t, d, cta] of mods) { %>
+    <a class="module" href="<%= href %>"><span class="tile"><%- h.icon(ic) %></span><b><%= t %></b><span class="desc"><%= d %></span><em><%= cta %> <%- h.icon('arrow') %></em></a>
+  <% } %>
+</div>
+
+<div class="row">
+  <section class="card grow-3">
+    <div class="card-head"><h2>Últimos chamados gerados</h2><a href="/chamados" class="small" style="font-weight:600;text-decoration:none">Ver todos</a></div>
+    <% if (ultimos.length) { %>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th scope="col" style="width:22%">Protocolo</th><th scope="col" style="width:42%">Empresa</th><th scope="col" style="width:10%">Iscas</th><th scope="col" style="width:26%">Prazo</th></tr></thead>
+      <tbody>
+      <% for (const c of ultimos) { %>
+        <tr><th scope="row"><a class="mono" href="/chamados/<%= c.protocolo %>"><%= c.protocolo %></a></th><td><%= c.empresa %></td><td><%= c.iscas.length %></td>
+        <td><span class="tag tag-warn"><%- h.icon('clock') %>até <%= h.dataBr(c.prazoAnalise) %></span></td></tr>
+      <% } %>
+      </tbody>
+    </table></div>
+    <% } else { %>
+      <div class="empty">Nenhum chamado ainda. <a href="/chamados">Gerar o primeiro</a>.</div>
+    <% } %>
+  </section>
+  <section class="card grow-2">
+    <div class="card-head"><h2>Regras de envio de SMS</h2><span class="tag">Proposta</span></div>
+    <ol class="steps">
+      <li><span class="num">1</span><div><b>Consulta nunca envia SMS</b><span>Status, ICCID, última conexão e sessão de dados são lidos da Eseye sem custo.</span></div></li>
+      <li><span class="num">2</span><div><b>Confirmação com custo visível</b><span>Todo envio mostra chip, comando e valor antes de sair.</span></div></li>
+      <li><span class="num">3</span><div><b>Justificativa obrigatória</b><span>Motivo e chamado vinculados ficam no histórico.</span></div></li>
+      <li><span class="num">4</span><div><b>Limite por chip e cota mensal</b><span>Configuráveis no .env, com alerta ao chegar perto da cota.</span></div></li>
+      <li><span class="num">5</span><div><b>Chip inativo bloqueia envio</b><span>Status Available na Eseye impede o SMS.</span></div></li>
+    </ol>
+  </section>
+</div>
+<%- include('../partials/foot') %>

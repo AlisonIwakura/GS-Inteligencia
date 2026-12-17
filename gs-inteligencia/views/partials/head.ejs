@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= titulo %> · GS Inteligência</title>
+  <link rel="stylesheet" href="/fonts/inter/400.css">
+  <link rel="stylesheet" href="/fonts/inter/500.css">
+  <link rel="stylesheet" href="/fonts/inter/600.css">
+  <link rel="stylesheet" href="/fonts/inter/700.css">
+  <link rel="stylesheet" href="/fonts/sora/500.css">
+  <link rel="stylesheet" href="/fonts/sora/600.css">
+  <link rel="stylesheet" href="/fonts/sora/700.css">
+  <link rel="stylesheet" href="/fonts/jetbrains-mono/400.css">
+  <link rel="stylesheet" href="/fonts/jetbrains-mono/500.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/" style="text-decoration:none">
+      <% if (logo) { %>
+        <img src="<%= logo.url %>" alt="GoldenSat">
+      <% } else { %>
+        <span class="brand-fallback">Golden<span>Sat</span></span>
+      <% } %>
+      <span class="brand-sub">Departamento de Inteligência</span>
+    </a>
+    <nav class="nav" aria-label="Menu principal">
+      <%
+        const grupos = [
+          ['Visão geral', [['/', 'Início', 'home', 'inicio']]],
+          ['Operação', [['/chamados', 'Gerar chamado (PDF)', 'file', 'chamados'], ['/chips', 'Status do chip', 'sim', 'chips'], ['/comandos', 'Comandos', 'terminal', 'comandos']]],
+          ['Conhecimento', [['/documentos', 'Documentos', 'book', 'documentos']]],
+        ];
+      %>
+      <% for (const [nome, itens] of grupos) { %>
+        <div class="nav-group">
+          <span class="nav-label"><%= nome %></span>
+          <% for (const [href, rotulo, ic, chave] of itens) { %>
+            <a href="<%= href %>" <%- pagina === chave ? 'aria-current="page"' : '' %>><%- h.icon(ic) %><span><%= rotulo %></span></a>
+          <% } %>
+        </div>
+      <% } %>
+    </nav>
+    <div class="quota">
+      <strong><%- h.icon('msg') %>SMS cobrados no mês</strong>
+      <div class="bar <%= smsUso.percentual >= 80 ? 'alerta' : '' %>"><span style="width: <%= smsUso.percentual %>%"></span></div>
+      <span class="muted"><%= smsUso.enviados %> enviados · cota <%= smsUso.cota %></span>
+    </div>
+  </aside>
+  <main class="main" id="conteudo">
+    <header class="topbar">
+      <div class="crumb"><span>Inteligência</span><span aria-hidden="true">/</span><b><%= titulo %></b></div>
+      <div class="top-right">
+        <form action="/chips" method="get" class="searchbox top-search" role="search">
+          <%- h.icon('search') %>
+          <label class="sr-only" for="busca-global">Buscar IMEI, ICCID ou ID</label>
+          <input id="busca-global" name="valor" type="search" inputmode="numeric" placeholder="Consultar IMEI ou ID…" style="font-size:13px;min-height:38px">
+        </form>
+        <div class="user"><span class="avatar"><%= usuario.split(/\s+/).filter(p => /^\p{L}/u.test(p)).slice(0,2).map(p => p[0]).join('').toUpperCase() %></span><span><%= usuario %></span></div>
+      </div>
+    </header>
+    <div class="content">
